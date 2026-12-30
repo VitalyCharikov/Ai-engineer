@@ -13,21 +13,10 @@ A multi-agent engineering decision-support system focused on calculation accurac
 - **VERIFICATION AI** — independent arithmetic, units and assumption checks.
 - **Python calculation core** — deterministic engineering calculations exposed to OpenWorker through MCP.
 
-## Quick start: calculation core
+## Engineering principles
 
-```bash
-python -m venv .venv
-# Linux/macOS
-. .venv/bin/activate
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
-pip install -e ".[mcp,test]"
-pytest -q
-```
-
-## OpenWorker connection
-
-See [OpenWorker integration](docs/integrations/openworker.md) for the MCP setup and safety boundary.
-
-## Planned next steps
-
-1. Add independently ve
+1. Do not invent input data, material properties, coefficients, catalogue values or standards.
+2. Distinguish user-provided data, calculated values, assumptions and unknowns.
+3. Show formulas, units, substitutions and intermediate results.
+4. Independently verify critical calculations before accepting conclusions.
+5. State limitations and
