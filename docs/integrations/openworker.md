@@ -20,17 +20,4 @@ python -m venv .venv
 pip install -e ".[mcp,test]"
 ```
 
-Configure a local MCP stdio server in the OpenWorker workspace configuration:
-
-```json
-{
-  "mcpServers": {
-    "engineer-ai": {
-      "command": "<absolute-path-to-this-repository>/.venv/bin/engineer-ai-mcp",
-      "args": []
-    }
-  }
-}
-```
-
-O
+Add the server to OpenWorker’s global MCP configuration file (`~/.config/coworker/mcp.json`). OpenWorker also supports a workspace-level `.coworker/mcp.json`, but only after that workspace has been trusted. Preserve any existing entries in th

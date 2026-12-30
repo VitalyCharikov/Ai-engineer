@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import sys
 from typing import Any
 
 from .calculations import CalculationError, calculate_gear_output, calculate_motor_torque
@@ -30,4 +28,4 @@ def build_server():
         try:
             return calculate_motor_torque(power_kw, speed_rpm)
         except CalculationError as exc:
-            return {"e
+            return {"error": str(exc), "statu
