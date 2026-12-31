@@ -66,3 +66,37 @@ The verifier checks persona installation and consent defaults, board lifecycle, 
 ## Engineering and safety limits
 
 The current deterministic MCP surface contains only two calculations: motor shaft torque and gearbox output. Other specialist roles provide evidence-led reasoning and review; they do not gain additional validated calculation capabilities by virtue of their persona. The prototype does not verify catalogue limits, thermal duty, fatigue, service factors, bearing life or standards compliance. It does not control PLCs, VFDs, protection relays or production equipment. Results are decision support and require qualified engineering review before real-world use.
+
+## Run locally without a paid model API
+
+OpenWorker can use a local Ollama model. This avoids Vercel AI Gateway or another metered provider, but inference consumes the host's CPU/RAM and smaller models are less reliable at complex engineering reasoning.
+
+1. Install Ollama and start its local service.
+2. Pull a tool-capable model, for example:
+
+   ```bash
+   ollama pull qwen2.5:1.5b
+   ```
+
+3. Register the local OpenAI-compatible endpoint with OpenWorker:
+
+   ```bash
+   openworker machine keys set provider:ollama \
+     'api_key=ollama' \
+     'base_url=http://127.0.0.1:11434/v1'
+   ```
+
+4. Run a task with the local model and the ENGINEER AI MCP server:
+
+   ```bash
+   openworker run \
+     --workspace /absolute/path/to/Ai-engineer \
+     --model ollama:qwen2.5:1.5b \
+     --mcp \
+     --mcp-config /absolute/path/to/mcp.json \
+     --prompt 'Use ENGINEER AI motor_shaft_torque for 5 kW at 1500 rpm.'
+   ```
+
+For unattended CLI runs, choose an approval mode explicitly. `auto-approve` is appropriate only when the enabled tool set has been reviewed and restricted; do not enable shell or other broad host-control tools for an unattended engineering run. Keep interactive approval as the default for normal desktop use.
+
+The local model is a no-fee execution option, not a substitute for independent engineering verification. Treat its explanations as drafts and use deterministic ENGINEER AI calculations as the numerical source of truth.
