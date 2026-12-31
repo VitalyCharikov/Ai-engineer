@@ -64,7 +64,9 @@ def build_server():
         diameter_mm: float,
         yield_strength_mpa: float,
     ) -> dict[str, Any]:
-        """Calculate nominal von Mises stress and yield safety factor. bending_moment_nm and torque_nm MUST both be N·m (not N·mm); diameter_mm is mm; yield_strength_mpa is MPa. Do not convert moments to N·mm."""
+        """Calculate nominal von Mises stress and yield safety factor. bending_moment_nm and torque_nm MUST both be N·m (not N·mm); diameter_mm is mm; yield_strength_mpa is MPa. Do not convert moments to N·mm.
+        Returns a deterministic report_markdown field generated from validated inputs and calculation outputs. Quote that report verbatim; do not recalculate or silently change its values.
+        """
         try:
             return calculate_solid_shaft_combined_stress(
                 bending_moment_nm, torque_nm, diameter_mm, yield_strength_mpa
