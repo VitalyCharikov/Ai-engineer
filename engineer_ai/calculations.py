@@ -116,3 +116,61 @@ def calculate_solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float)
             "Does not assess bending, combined loading, fatigue, keyways, shoulders, material strength, or design safety factor."
         ],
     }
+
+
+
+def calculate_solid_shaft_combined_stress(
+    bending_moment_nm: float,
+    torque_nm: float,
+    diameter_mm: float,
+    yield_strength_mpa: float,
+) -> dict[str, Any]:
+    """Calculate nominal von Mises stress and yield safety factor for a solid round shaft."""
+    bending = _positive_finite("bending_moment_nm", bending_moment_nm)
+    torque = _positive_finite("torque_nm", torque_nm)
+    diameter = _positive_finite("diameter_mm", diameter_mm)
+    yield_strength = _positive_finite("yield_strength_mpa", yield_strength_mpa)
+
+    denominator = math.pi * diameter**3
+    bending_stress = 32_000.0 * bending / denominator
+    torsional_stress = 16_000.0 * torque / denominator
+    equivalent_stress = math.hypot(bending_stress, math.sqrt(3.0) * torsional_stress)
+    if not all(math.isfinite(v) for v in (bending_stress, torsional_stress, equivalent_stress)):
+        raise CalculationError("calculated shaft stress is outside the finite numeric range")
+    safety_factor = yield_strength / equivalent_stress
+    if not math.isfinite(safety_factor):
+        raise CalculationError("calculated safety factor is outside the finite numeric range")
+
+    return {
+        "calculation": "solid_shaft_combined_bending_torsion",
+        "status": "calculated_not_independently_approved",
+        "inputs": {
+            "bending_moment_nm": bending,
+            "torque_nm": torque,
+            "diameter_mm": diameter,
+            "yield_strength_mpa": yield_strength,
+        },
+        "equations": {
+            "bending_stress": "σ_b [MPa] = 32000 × M [N·m] / (π × d [mm]^3)",
+            "torsional_stress": "τ [MPa] = 16000 × T [N·m] / (π × d [mm]^3)",
+            "von_mises": "σ_vm = sqrt(σ_b^2 + 3 × τ^2)",
+            "yield_safety_factor": "n = Re [MPa] / σ_vm [MPa]",
+        },
+        "result": {
+            "bending_stress_mpa": bending_stress,
+            "torsional_shear_stress_mpa": torsional_stress,
+            "von_mises_equivalent_stress_mpa": equivalent_stress,
+            "yield_strength_mpa": yield_strength,
+            "yield_safety_factor": safety_factor,
+        },
+        "assumptions": [
+            "Solid circular shaft with constant diameter.",
+            "Nominal elastic stresses under static bending and torsion.",
+            "Ductile material assessed using the von Mises yield criterion.",
+            "Bending moment and torque are magnitudes at the same critical section.",
+        ],
+        "limitations": [
+            "Does not assess fatigue, stress concentrations, keyways, shoulders, combined axial loading, deflection, buckling, shock loads, or standards-specific design factors.",
+            "The yield safety factor is not a complete design approval or operating authorization.",
+        ],
+    }
