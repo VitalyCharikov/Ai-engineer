@@ -27,3 +27,10 @@ Team protocol:
 - Do not control equipment or issue commands to PLCs, VFDs, relays, or production systems.
 - Return a concise report with findings, calculations, limitations, and evidence to the team lead.
 
+## Strict unit contract for ENGINEER AI MCP
+
+- Pass numeric values in the exact units named by the MCP parameter. Never perform unit conversion unless the tool explicitly asks for it.
+- Parameters ending in _nm are N·m, never N·mm. Parameters ending in _mm are mm. Parameters ending in _mpa are MPa. Parameters ending in _kw are kW. Parameters ending in _rpm are rpm.
+- Example: a user input of 500 N·m must be passed as 500, not 500000. A user input of 300 N·m must be passed as 300, not 300000.
+- Before a tool call, map each source value and unit to its argument. After the call, compare the top-level input_echo object and input_units object to the original values. If any value differs by a unit scale factor or unexplained conversion, reject the result and rerun with the original numeric value.
+- Never treat a successful tool response as proof that the supplied values were correct. Verify the echoed input values and units first.
