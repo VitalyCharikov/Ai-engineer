@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .calculations import CalculationError, calculate_gear_output, calculate_motor_torque
+from .calculations import (\n    CalculationError,\n    calculate_gear_output,\n    calculate_motor_torque,\n    calculate_solid_shaft_torsional_stress,\n)
 
 
 def build_server():
