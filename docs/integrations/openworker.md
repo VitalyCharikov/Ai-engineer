@@ -11,6 +11,17 @@ OpenWorker is the agent runtime and team/work-board layer. ENGINEER AI owns the 
 - Six native OpenWorker persona bundles live under `openworker/personas/`: one lead and five specialists.
 - The lead decomposes work and reviews results. Specialists return bounded findings with units, assumptions and evidence. Verification is a separate review task.
 
+## Calculation scope
+
+The MCP server exposes four deterministic tools:
+
+- `motor_shaft_torque`: nominal torque from mechanical shaft power and speed.
+- `gearbox_output`: output speed, power and torque from ratio and efficiency.
+- `solid_shaft_torsional_stress`: elastic torsional shear stress for a solid circular shaft.
+- `solid_shaft_combined_stress`: nominal bending stress, torsional shear stress, von Mises equivalent stress and yield safety factor for a solid circular shaft.
+
+All shaft calculations require explicit geometry and loads. The combined-stress tool assumes a ductile material and uses the von Mises criterion for nominal static elastic stress. It does not assess fatigue, stress concentrations, keyways, shoulders, deflection, shock loads or standards-specific design factors. A computed yield safety factor is not a complete design approval.
+
 ## Install the calculation server
 
 ```bash
