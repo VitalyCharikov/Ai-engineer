@@ -57,6 +57,12 @@ async def _exercise_server():
             sizing_payload = json.loads(sizing.content[0].text)
             assert sizing_payload["result"]["minimum_theoretical_diameter_mm"] > 0
 
+            motor = await session.call_tool(
+                "motor_shaft_torque", {"power_kw": 5, "speed_rpm": 1500}
+            )
+            motor_payload = json.loads(motor.content[0].text)
+            assert motor_payload["result"]["torque_nm"] == pytest.approx(31.8333333333)
+
             invalid = await session.call_tool("motor_shaft_torque", {"power_kw": -1, "speed_rpm": 1500})
             invalid_payload = json.loads(invalid.content[0].text)
             assert invalid_payload["status"] == "invalid_input"
