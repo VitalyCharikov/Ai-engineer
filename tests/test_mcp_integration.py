@@ -44,6 +44,8 @@ async def _exercise_server():
             )
             combined_payload = json.loads(combined.content[0].text)
             assert combined_payload["result"]["yield_safety_factor"] > 0
+            assert "report_markdown" in combined_payload
+            assert "Design approval: NOT APPROVED" in combined_payload["report_markdown"]
             assert combined_payload["input_echo"] == {
                 "bending_moment_nm": 500.0,
                 "torque_nm": 300.0,
@@ -90,6 +92,7 @@ async def _check_tool_descriptions():
             assert "N·m (not N·mm)" in descriptions["solid_shaft_torsional_stress"]
             assert "N·m (not N·mm)" in descriptions["solid_shaft_combined_stress"]
             assert "Do not convert moments to N·mm" in descriptions["required_solid_shaft_diameter"]
+            assert "report_markdown" in descriptions["solid_shaft_combined_stress"]
 
 
 def test_mcp_tool_descriptions_state_strict_units():
