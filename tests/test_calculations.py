@@ -91,8 +91,14 @@ def test_solid_shaft_combined_bending_and_torsion_known_value():
 
 @pytest.mark.parametrize(
     "bending,torque,diameter,yield_strength",
-    [(0, 300, 40, 355), (500, -1, 40, 355), (500, 300, 0, 355), (500, 300, 40, math.inf)],
+    [(0, 0, 40, 355), (500, -1, 40, 355), (500, 300, 0, 355), (500, 300, 40, math.inf)],
 )
 def test_rejects_invalid_combined_shaft_inputs(bending, torque, diameter, yield_strength):
     with pytest.raises(CalculationError):
         calculate_solid_shaft_combined_stress(bending, torque, diameter, yield_strength)
+
+
+def test_combined_shaft_allows_zero_bending_for_pure_torsion():
+    result = calculate_solid_shaft_combined_stress(0, 300, 40, 355)
+    assert result["result"]["bending_stress_mpa"] == 0
+    assert result["result"]["torsional_shear_stress_mpa"] > 0
