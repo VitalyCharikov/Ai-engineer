@@ -12,7 +12,10 @@ class CalculationError(ValueError):
 def _positive_finite(name: str, value: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise CalculationError(f"{name} must be a number")
-    value = float(value)
+    try:
+        value = float(value)
+    except (OverflowError, ValueError):
+        raise CalculationError(f"{name} must be finite and greater than zero") from None
     if not math.isfinite(value) or value <= 0:
         raise CalculationError(f"{name} must be finite and greater than zero")
     return value
@@ -23,6 +26,8 @@ def calculate_motor_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
     power = _positive_finite("power_kw", power_kw)
     speed = _positive_finite("speed_rpm", speed_rpm)
     torque = 9550.0 * power / speed
+    if not math.isfinite(torque):
+        raise CalculationError("calculated torque is outside the finite numeric range")
     return {
         "calculation": "motor_shaft_torque",
         "status": "calculated_not_independently_approved",
@@ -47,12 +52,17 @@ def calculate_gear_output(
     reduction = _positive_finite("ratio", ratio)
     if isinstance(efficiency, bool) or not isinstance(efficiency, (int, float)):
         raise CalculationError("efficiency must be a number")
-    eta = float(efficiency)
+    try:
+        eta = float(efficiency)
+    except (OverflowError, ValueError):
+        raise CalculationError("efficiency must be finite and greater than zero, and no greater than one") from None
     if not math.isfinite(eta) or not 0 < eta <= 1:
         raise CalculationError("efficiency must be finite and greater than zero, and no greater than one")
     output_speed = speed / reduction
     output_power = power * eta
     output_torque = 9550.0 * output_power / output_speed
+    if not all(math.isfinite(value) for value in (output_speed, output_power, output_torque)):
+        raise CalculationError("calculated gearbox output is outside the finite numeric range")
     return {
         "calculation": "gearbox_output",
         "status": "calculated_not_independently_approved",
