@@ -149,3 +149,12 @@ def test_package_exports_all_calculation_functions():
     }
     assert expected.issubset(set(engineer_ai.__all__))
     assert all(callable(getattr(engineer_ai, name)) for name in expected)
+
+
+def test_combined_stress_includes_non_approval_screening_checklist():
+    result = calculate_solid_shaft_combined_stress(500, 300, 40, 355)
+    screening = result["screening"]
+    assert screening["nominal_static_yield_comparison"] == "equivalent_stress_below_yield_strength"
+    assert screening["design_approval"] == "not_approved"
+    assert "Evaluate fatigue using verified material fatigue data and applicable criteria." in screening["required_follow_up_checks"]
+    assert "Account for stress concentrations at keyways, shoulders, fillets, grooves, and fits." in screening["required_follow_up_checks"]
