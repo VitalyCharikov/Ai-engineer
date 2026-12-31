@@ -3,7 +3,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .calculations import (\n    CalculationError,\n    calculate_gear_output,\n    calculate_motor_torque,\n    calculate_solid_shaft_torsional_stress,\n)
+from .calculations import (
+    CalculationError,
+    calculate_gear_output,
+    calculate_motor_torque,
+    calculate_solid_shaft_torsional_stress,
+    calculate_solid_shaft_combined_stress,
+    calculate_required_solid_shaft_diameter,
+)
 
 
 def build_server():
@@ -39,6 +46,14 @@ def build_server():
         """Calculate gearbox output speed, power and torque from explicit inputs."""
         try:
             return calculate_gear_output(input_power_kw, input_speed_rpm, ratio, efficiency)
+        except CalculationError as exc:
+            return {"error": str(exc), "status": "invalid_input"}
+
+    @server.tool()
+    def solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float) -> dict[str, Any]:
+        """Calculate elastic torsional shear stress for a solid circular shaft."""
+        try:
+            return calculate_solid_shaft_torsional_stress(torque_nm, diameter_mm)
         except CalculationError as exc:
             return {"error": str(exc), "status": "invalid_input"}
 
