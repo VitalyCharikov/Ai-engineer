@@ -16,7 +16,7 @@ async def _exercise_server():
         async with ClientSession(read, write) as session:
             await session.initialize()
             listed = await session.list_tools()
-            assert {tool.name for tool in listed.tools} == {"motor_shaft_torque", "gearbox_output", "solid_shaft_torsional_stress"}
+            assert {tool.name for tool in listed.tools} == {"motor_shaft_torque", "gearbox_output", "solid_shaft_torsional_stress", "solid_shaft_combined_stress"}
 
             result = await session.call_tool(
                 "gearbox_output",
@@ -32,6 +32,18 @@ async def _exercise_server():
             assert shaft_payload["result"]["maximum_torsional_shear_stress_mpa"] == pytest.approx(
                 16_000 * 100 / (3.141592653589793 * 50**3)
             )
+
+            combined = await session.call_tool(
+                "solid_shaft_combined_stress",
+                {
+                    "bending_moment_nm": 500,
+                    "torque_nm": 300,
+                    "diameter_mm": 40,
+                    "yield_strength_mpa": 355,
+                },
+            )
+            combined_payload = json.loads(combined.content[0].text)
+            assert combined_payload["result"]["yield_safety_factor"] > 0
 
             invalid = await session.call_tool("motor_shaft_torque", {"power_kw": -1, "speed_rpm": 1500})
             invalid_payload = json.loads(invalid.content[0].text)
