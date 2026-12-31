@@ -6,14 +6,14 @@ OpenWorker is the agent runtime and team/work-board layer. ENGINEER AI owns the 
 
 ## Integration slice
 
-- `engineer_ai.calculations` provides deterministic motor-torque, gearbox-output and solid-shaft torsional-stress calculations.
-- `engineer_ai.mcp_server` exposes all three calculations over local MCP stdio.
+- `engineer_ai.calculations` provides five deterministic calculations: motor torque, gearbox output, solid-shaft torsion, combined bending/torsion and theoretical shaft-diameter sizing.
+- `engineer_ai.mcp_server` exposes all five calculations over local MCP stdio.
 - Six native OpenWorker persona bundles live under `openworker/personas/`: one lead and five specialists.
 - The lead decomposes work and reviews results. Specialists return bounded findings with units, assumptions and evidence. Verification is a separate review task.
 
 ## Calculation scope
 
-The MCP server exposes four deterministic tools:
+The MCP server exposes five deterministic tools:
 
 - `motor_shaft_torque`: nominal torque from mechanical shaft power and speed.
 - `gearbox_output`: output speed, power and torque from ratio and efficiency.
@@ -77,7 +77,7 @@ The verifier checks persona installation and consent defaults, board lifecycle, 
 
 ## Engineering and safety limits
 
-The current deterministic MCP surface contains three calculations: motor shaft torque, gearbox output and elastic torsional shear stress for a solid circular shaft. Other specialist roles provide evidence-led reasoning and review; they do not gain additional validated calculation capabilities by virtue of their persona. The prototype does not verify catalogue limits, thermal duty, fatigue, service factors, bearing life or standards compliance. It does not control PLCs, VFDs, protection relays or production equipment. Results are decision support and require qualified engineering review before real-world use.
+The deterministic MCP surface contains five calculations: motor shaft torque, gearbox output, elastic solid-shaft torsional stress, combined static bending/torsion stress with a von Mises yield safety factor, and theoretical solid-shaft diameter sizing. Other specialist roles provide evidence-led reasoning and review; they do not gain additional validated calculation capabilities by virtue of their persona. The prototype does not verify catalogue limits, thermal duty, fatigue, service factors, bearing life or standards compliance. It does not control PLCs, VFDs, protection relays or production equipment. Results are decision support and require qualified engineering review before real-world use.
 
 ## Run locally without a paid model API
 
