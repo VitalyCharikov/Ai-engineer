@@ -56,3 +56,18 @@ def test_rejects_gearbox_output_speed_overflow():
 def test_rejects_efficiency_integer_overflow():
     with pytest.raises(CalculationError):
         calculate_gear_output(1, 1500, 10, 10**10000)
+
+
+
+def test_solid_shaft_torsional_stress_known_value():
+    result = calculate_solid_shaft_torsional_stress(100, 50)
+    assert result["result"]["maximum_torsional_shear_stress_mpa"] == pytest.approx(
+        16_000 * 100 / (math.pi * 50**3)
+    )
+    assert result["status"] == "calculated_not_independently_approved"
+
+
+@pytest.mark.parametrize("torque,diameter", [(0, 50), (-1, 50), (100, 0), (100, math.inf)])
+def test_rejects_invalid_solid_shaft_inputs(torque, diameter):
+    with pytest.raises(CalculationError):
+        calculate_solid_shaft_torsional_stress(torque, diameter)
