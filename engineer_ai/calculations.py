@@ -188,3 +188,53 @@ def calculate_solid_shaft_combined_stress(
             "The yield safety factor is not a complete design approval or operating authorization.",
         ],
     }
+
+
+def calculate_required_solid_shaft_diameter(
+    bending_moment_nm: float,
+    torque_nm: float,
+    yield_strength_mpa: float,
+    target_safety_factor: float,
+) -> dict[str, Any]:
+    """Estimate minimum solid-shaft diameter for nominal static combined bending and torsion."""
+    bending = _nonnegative_finite("bending_moment_nm", bending_moment_nm)
+    torque = _nonnegative_finite("torque_nm", torque_nm)
+    if bending == 0 and torque == 0:
+        raise CalculationError("bending_moment_nm and torque_nm cannot both be zero")
+    yield_strength = _positive_finite("yield_strength_mpa", yield_strength_mpa)
+    safety_factor = _positive_finite("target_safety_factor", target_safety_factor)
+
+    allowable_stress = yield_strength / safety_factor
+    if not math.isfinite(allowable_stress) or allowable_stress <= 0:
+        raise CalculationError("allowable stress is outside the finite numeric range")
+    equivalent_load = math.hypot(32_000.0 * bending, math.sqrt(3.0) * 16_000.0 * torque)
+    diameter = (equivalent_load / (math.pi * allowable_stress)) ** (1.0 / 3.0)
+    if not math.isfinite(diameter) or diameter <= 0:
+        raise CalculationError("calculated shaft diameter is outside the finite numeric range")
+
+    return {
+        "calculation": "required_solid_shaft_diameter_combined_bending_torsion",
+        "status": "calculated_not_independently_approved",
+        "inputs": {
+            "bending_moment_nm": bending,
+            "torque_nm": torque,
+            "yield_strength_mpa": yield_strength,
+            "target_safety_factor": safety_factor,
+        },
+        "equation": "d [mm] = (sqrt((32000M)^2 + 3(16000T)^2) / (π × (Re/n)))^(1/3)",
+        "result": {
+            "allowable_equivalent_stress_mpa": allowable_stress,
+            "minimum_theoretical_diameter_mm": diameter,
+        },
+        "assumptions": [
+            "Solid circular shaft with constant diameter.",
+            "Nominal static elastic bending and torsion.",
+            "Ductile material assessed using the von Mises yield criterion.",
+            "The supplied target safety factor is applied to material yield strength.",
+        ],
+        "limitations": [
+            "This is a theoretical strength-only diameter, not a standard shaft sizing result.",
+            "Does not include fatigue, stress concentrations, keyways, shoulders, deflection, critical speed, buckling, corrosion allowance, manufacturing tolerances, or standards-specific design factors.",
+            "Select and verify a practical standard diameter only after checking all omitted failure modes and operating conditions.",
+        ],
+    }
