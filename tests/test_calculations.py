@@ -158,3 +158,26 @@ def test_combined_stress_includes_non_approval_screening_checklist():
     assert screening["design_approval"] == "not_approved"
     assert "Evaluate fatigue using verified material fatigue data and applicable criteria." in screening["required_follow_up_checks"]
     assert "Account for stress concentrations at keyways, shoulders, fillets, grooves, and fits." in screening["required_follow_up_checks"]
+
+
+def test_combined_shaft_report_is_deterministic_and_preserves_input_units():
+    result = calculate_solid_shaft_combined_stress(500, 300, 40, 355)
+    report = result["report_markdown"]
+
+    assert "bending_moment_nm = 500 N·m" in report
+    assert "torque_nm = 300 N·m" in report
+    assert "diameter_mm = 40 mm" in report
+    assert "yield_strength_mpa = 355 MPa" in report
+    assert "von_mises_equivalent_stress_mpa" in report
+    assert "yield_safety_factor" in report
+    for name, value in result["result"].items():
+        assert f"{name} = {value:.6g}" in report
+    assert "Design approval: NOT APPROVED" in report
+    assert "Evaluate fatigue using verified material fatigue data" in report
+    assert "Account for stress concentrations" in report
+    assert result["status"] == "calculated_not_independently_approved"
+
+
+def test_non_combined_calculations_do_not_add_unnecessary_report_duplication():
+    result = calculate_motor_torque(5, 1500)
+    assert "report_markdown" not in result
