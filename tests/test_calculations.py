@@ -102,3 +102,21 @@ def test_combined_shaft_allows_zero_bending_for_pure_torsion():
     result = calculate_solid_shaft_combined_stress(0, 300, 40, 355)
     assert result["result"]["bending_stress_mpa"] == 0
     assert result["result"]["torsional_shear_stress_mpa"] > 0
+
+
+def test_required_solid_shaft_diameter_known_value():
+    result = calculate_required_solid_shaft_diameter(500, 300, 355, 2.0)
+    allowable = 355 / 2.0
+    equivalent_load = math.hypot(32_000 * 500, math.sqrt(3) * 16_000 * 300)
+    expected = (equivalent_load / (math.pi * allowable)) ** (1 / 3)
+    assert result["result"]["allowable_equivalent_stress_mpa"] == pytest.approx(allowable)
+    assert result["result"]["minimum_theoretical_diameter_mm"] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "bending,torque,yield_strength,safety_factor",
+    [(0, 0, 355, 2), (500, -1, 355, 2), (500, 300, 0, 2), (500, 300, 355, 0)],
+)
+def test_rejects_invalid_required_shaft_diameter_inputs(bending, torque, yield_strength, safety_factor):
+    with pytest.raises(CalculationError):
+        calculate_required_solid_shaft_diameter(bending, torque, yield_strength, safety_factor)
