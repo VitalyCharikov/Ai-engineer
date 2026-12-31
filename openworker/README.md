@@ -5,7 +5,7 @@ This bundle defines one engineering team lead and five specialist worker persona
 ## Installation
 
 1. Install and configure the ENGINEER AI MCP server as described in `docs/integrations/openworker.md`.
-2. Verify that the server exposes `motor_shaft_torque` and `gearbox_output`.
+2. Verify that the server exposes `motor_shaft_torque`, `gearbox_output` and `solid_shaft_torsional_stress`.
 3. Install each persona bundle from `openworker/personas/` in OpenWorker's Personas settings.
 4. Review each persona's capability and consent summary. The bundles request only `todo`, `search` and the named `engineer-ai` MCP server. Do not grant shell, git, connectors or broader capabilities unless a task explicitly requires them.
 5. Enable the lead and worker personas only after reviewing and approving their permissions.
