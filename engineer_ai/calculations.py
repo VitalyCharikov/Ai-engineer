@@ -44,6 +44,8 @@ def calculate_motor_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
         "calculation": "motor_shaft_torque",
         "status": "calculated_not_independently_approved",
         "inputs": {"power_kw": power, "speed_rpm": speed},
+        "input_echo": {"power_kw": power, "speed_rpm": speed},
+        "input_units": {"power_kw": "kW", "speed_rpm": "rpm"},
         "equation": "T [N·m] = 9550 × P [kW] / n [rpm]",
         "substitution": f"T = 9550 × {power:g} / {speed:g}",
         "result": {"torque_nm": torque},
@@ -84,6 +86,13 @@ def calculate_gear_output(
             "ratio": reduction,
             "efficiency": eta,
         },
+        "input_echo": {
+            "input_power_kw": power,
+            "input_speed_rpm": speed,
+            "ratio": reduction,
+            "efficiency": eta,
+        },
+        "input_units": {"input_power_kw": "kW", "input_speed_rpm": "rpm", "ratio": "dimensionless", "efficiency": "fraction"},
         "equations": [
             "n_out = n_in / i",
             "P_out = P_in × η",
@@ -122,6 +131,8 @@ def calculate_solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float)
         "calculation": "solid_shaft_torsional_stress",
         "status": "calculated_not_independently_approved",
         "inputs": {"torque_nm": torque, "diameter_mm": diameter},
+        "input_echo": {"torque_nm": torque, "diameter_mm": diameter},
+        "input_units": {"torque_nm": "N·m", "diameter_mm": "mm"},
         "equation": "τ_max [MPa] = 16 × T [N·m] × 1000 / (π × d [mm]^3)",
         "substitution": f"τ_max = 16000 × {torque:g} / (π × {diameter:g}^3)",
         "result": {"maximum_torsional_shear_stress_mpa": stress_mpa},
@@ -176,6 +187,13 @@ def calculate_solid_shaft_combined_stress(
             "diameter_mm": diameter,
             "yield_strength_mpa": yield_strength,
         },
+        "input_echo": {
+            "bending_moment_nm": bending,
+            "torque_nm": torque,
+            "diameter_mm": diameter,
+            "yield_strength_mpa": yield_strength,
+        },
+        "input_units": {"bending_moment_nm": "N·m", "torque_nm": "N·m", "diameter_mm": "mm", "yield_strength_mpa": "MPa"},
         "equations": {
             "bending_stress": "σ_b [MPa] = 32000 × M [N·m] / (π × d [mm]^3)",
             "torsional_stress": "τ [MPa] = 16000 × T [N·m] / (π × d [mm]^3)",
@@ -188,6 +206,25 @@ def calculate_solid_shaft_combined_stress(
             "von_mises_equivalent_stress_mpa": equivalent_stress,
             "yield_strength_mpa": yield_strength,
             "yield_safety_factor": safety_factor,
+        },
+        "screening": {
+            "nominal_static_yield_comparison": (
+                "equivalent_stress_below_yield_strength"
+                if safety_factor > 1
+                else "equivalent_stress_at_or_above_yield_strength"
+            ),
+            "design_approval": "not_approved",
+            "required_follow_up_checks": [
+                "Confirm actual load spectrum, duty cycle, and peak/transient loads.",
+                "Evaluate fatigue using verified material fatigue data and applicable criteria.",
+                "Account for stress concentrations at keyways, shoulders, fillets, grooves, and fits.",
+                "Check axial loading and any other simultaneous load components.",
+                "Check shaft deflection, slope, bearing reactions, and alignment.",
+                "Check critical speed, vibration, and dynamic effects where applicable.",
+                "Check buckling if compressive axial load is present.",
+                "Verify material grade, certified properties, temperature, and environment.",
+                "Apply applicable design standards, company requirements, and manufacturing tolerances.",
+            ],
         },
         "assumptions": [
             "Solid circular shaft with constant diameter.",
@@ -233,6 +270,13 @@ def calculate_required_solid_shaft_diameter(
             "yield_strength_mpa": yield_strength,
             "target_safety_factor": safety_factor,
         },
+        "input_echo": {
+            "bending_moment_nm": bending,
+            "torque_nm": torque,
+            "yield_strength_mpa": yield_strength,
+            "target_safety_factor": safety_factor,
+        },
+        "input_units": {"bending_moment_nm": "N·m", "torque_nm": "N·m", "yield_strength_mpa": "MPa", "target_safety_factor": "dimensionless"},
         "equation": "d [mm] = (sqrt((32000M)^2 + 3(16000T)^2) / (π × (Re/n)))^(1/3)",
         "result": {
             "allowable_equivalent_stress_mpa": allowable_stress,
