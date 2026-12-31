@@ -57,6 +57,21 @@ def build_server():
         except CalculationError as exc:
             return {"error": str(exc), "status": "invalid_input"}
 
+    @server.tool()
+    def required_solid_shaft_diameter(
+        bending_moment_nm: float,
+        torque_nm: float,
+        yield_strength_mpa: float,
+        target_safety_factor: float,
+    ) -> dict[str, Any]:
+        """Estimate theoretical solid-shaft diameter for static combined bending and torsion."""
+        try:
+            return calculate_required_solid_shaft_diameter(
+                bending_moment_nm, torque_nm, yield_strength_mpa, target_safety_factor
+            )
+        except CalculationError as exc:
+            return {"error": str(exc), "status": "invalid_input"}
+
     return server
 
 
