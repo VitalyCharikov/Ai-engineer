@@ -21,6 +21,18 @@ def _positive_finite(name: str, value: float) -> float:
     return value
 
 
+def _nonnegative_finite(name: str, value: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise CalculationError(f"{name} must be a number")
+    try:
+        value = float(value)
+    except (OverflowError, ValueError):
+        raise CalculationError(f"{name} must be finite and nonnegative") from None
+    if not math.isfinite(value) or value < 0:
+        raise CalculationError(f"{name} must be finite and nonnegative")
+    return value
+
+
 def calculate_motor_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
     """Calculate nominal shaft torque from mechanical power and rotational speed."""
     power = _positive_finite("power_kw", power_kw)
@@ -126,8 +138,10 @@ def calculate_solid_shaft_combined_stress(
     yield_strength_mpa: float,
 ) -> dict[str, Any]:
     """Calculate nominal von Mises stress and yield safety factor for a solid round shaft."""
-    bending = _positive_finite("bending_moment_nm", bending_moment_nm)
-    torque = _positive_finite("torque_nm", torque_nm)
+    bending = _nonnegative_finite("bending_moment_nm", bending_moment_nm)
+    torque = _nonnegative_finite("torque_nm", torque_nm)
+    if bending == 0 and torque == 0:
+        raise CalculationError("bending_moment_nm and torque_nm cannot both be zero")
     diameter = _positive_finite("diameter_mm", diameter_mm)
     yield_strength = _positive_finite("yield_strength_mpa", yield_strength_mpa)
 
