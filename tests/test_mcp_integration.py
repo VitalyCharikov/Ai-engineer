@@ -44,6 +44,14 @@ async def _exercise_server():
             )
             combined_payload = json.loads(combined.content[0].text)
             assert combined_payload["result"]["yield_safety_factor"] > 0
+            assert combined_payload["input_echo"] == {
+                "bending_moment_nm": 500.0,
+                "torque_nm": 300.0,
+                "diameter_mm": 40.0,
+                "yield_strength_mpa": 355.0,
+            }
+            assert combined_payload["input_units"]["bending_moment_nm"] == "N·m"
+            assert combined_payload["input_units"]["torque_nm"] == "N·m"
 
             sizing = await session.call_tool(
                 "required_solid_shaft_diameter",
@@ -70,3 +78,19 @@ async def _exercise_server():
 
 def test_mcp_stdio_round_trip():
     asyncio.run(_exercise_server())
+
+
+async def _check_tool_descriptions():
+    params = StdioServerParameters(command=sys.executable, args=["-m", "engineer_ai.mcp_server"])
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            listed = await session.list_tools()
+            descriptions = {tool.name: (tool.description or "") for tool in listed.tools}
+            assert "N·m (not N·mm)" in descriptions["solid_shaft_torsional_stress"]
+            assert "N·m (not N·mm)" in descriptions["solid_shaft_combined_stress"]
+            assert "Do not convert moments to N·mm" in descriptions["required_solid_shaft_diameter"]
+
+
+def test_mcp_tool_descriptions_state_strict_units():
+    asyncio.run(_check_tool_descriptions())
