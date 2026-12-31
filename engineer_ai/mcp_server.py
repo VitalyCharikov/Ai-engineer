@@ -42,6 +42,21 @@ def build_server():
         except CalculationError as exc:
             return {"error": str(exc), "status": "invalid_input"}
 
+    @server.tool()
+    def solid_shaft_combined_stress(
+        bending_moment_nm: float,
+        torque_nm: float,
+        diameter_mm: float,
+        yield_strength_mpa: float,
+    ) -> dict[str, Any]:
+        """Calculate nominal von Mises stress and yield safety factor for a solid round shaft."""
+        try:
+            return calculate_solid_shaft_combined_stress(
+                bending_moment_nm, torque_nm, diameter_mm, yield_strength_mpa
+            )
+        except CalculationError as exc:
+            return {"error": str(exc), "status": "invalid_input"}
+
     return server
 
 
