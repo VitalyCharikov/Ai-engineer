@@ -20,3 +20,5 @@ A multi-agent engineering decision-support system focused on calculation accurac
 3. Show formulas, units, substitutions and intermediate results.
 4. Independently verify critical calculations before accepting conclusions.
 5. State limitations and
+
+The MCP tools document explicit input units, and the OpenWorker personas enforce a strict unit contract: workers must not silently convert values and must compare echoed tool inputs with source values before using a result.
