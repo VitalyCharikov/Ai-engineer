@@ -6,8 +6,8 @@ OpenWorker is the agent runtime and team/work-board layer. ENGINEER AI owns the 
 
 ## Integration slice
 
-- `engineer_ai.calculations` provides deterministic motor-torque and gearbox-output calculations.
-- `engineer_ai.mcp_server` exposes both calculations over local MCP stdio.
+- `engineer_ai.calculations` provides deterministic motor-torque, gearbox-output and solid-shaft torsional-stress calculations.
+- `engineer_ai.mcp_server` exposes all three calculations over local MCP stdio.
 - Six native OpenWorker persona bundles live under `openworker/personas/`: one lead and five specialists.
 - The lead decomposes work and reviews results. Specialists return bounded findings with units, assumptions and evidence. Verification is a separate review task.
 
@@ -65,7 +65,7 @@ The verifier checks persona installation and consent defaults, board lifecycle, 
 
 ## Engineering and safety limits
 
-The current deterministic MCP surface contains only two calculations: motor shaft torque and gearbox output. Other specialist roles provide evidence-led reasoning and review; they do not gain additional validated calculation capabilities by virtue of their persona. The prototype does not verify catalogue limits, thermal duty, fatigue, service factors, bearing life or standards compliance. It does not control PLCs, VFDs, protection relays or production equipment. Results are decision support and require qualified engineering review before real-world use.
+The current deterministic MCP surface contains three calculations: motor shaft torque, gearbox output and elastic torsional shear stress for a solid circular shaft. Other specialist roles provide evidence-led reasoning and review; they do not gain additional validated calculation capabilities by virtue of their persona. The prototype does not verify catalogue limits, thermal duty, fatigue, service factors, bearing life or standards compliance. It does not control PLCs, VFDs, protection relays or production equipment. Results are decision support and require qualified engineering review before real-world use.
 
 ## Run locally without a paid model API
 
