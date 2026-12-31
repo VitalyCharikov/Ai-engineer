@@ -1,39 +1,68 @@
 # OpenWorker integration
 
-## Decision
-OpenWorker is the agent runtime and team/work-board layer. ENGINEER AI remains the engineering domain product: specialist roles, calculation rules, evidence requirements and verification policy. OpenWorker is integrated as an external runtime, not copied into this repository or used as a substitute for the calculation core.
+## Architecture
 
-## First integration slice
+OpenWorker is the agent runtime and team/work-board layer. ENGINEER AI owns the engineering domain logic: specialist roles, calculation rules, evidence requirements and verification policy. OpenWorker is an external runtime, not a replacement for the deterministic calculation core.
 
-- `engineer_ai.calculations` contains deterministic, dependency-light calculations.
-- `engineer_ai.mcp_server` exposes those calculations as MCP tools over stdio.
-- OpenWorker can launch the server as a local MCP tool provider using the command below.
-- Six role prompts live under `prompts/agents/`. Native OpenWorker persona bundles now live under `openworker/personas/`: one team lead and five specialist workers. They use OpenWorker's manifest format and its native team board/assignment/review workflow. Install and consent to each persona using the steps in `openworker/README.md`.
+## Integration slice
 
-## Setup
+- `engineer_ai.calculations` provides deterministic motor-torque and gearbox-output calculations.
+- `engineer_ai.mcp_server` exposes both calculations over local MCP stdio.
+- Six native OpenWorker persona bundles live under `openworker/personas/`: one lead and five specialists.
+- The lead decomposes work and reviews results. Specialists return bounded findings with units, assumptions and evidence. Verification is a separate review task.
+
+## Install the calculation server
 
 ```bash
 python -m venv .venv
 # Linux/macOS
 . .venv/bin/activate
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -e ".[mcp,test]"
 ```
 
-Add the server to OpenWorker’s global MCP configuration file (`~/.config/coworker/mcp.json`). OpenWorker also supports a workspace-level `.coworker/mcp.json`, but only after that workspace has been trusted. Preserve any existing entries in the file:
+Add the server to OpenWorker's global MCP configuration (`~/.config/coworker/mcp.json`). A workspace-level `.coworker/mcp.json` is supported only after the workspace is trusted. Preserve existing entries:
 
 ```json
 {
   "mcpServers": {
     "engineer-ai": {
       "transport": "stdio",
-      "command": "<absolute-path-to-this-repository>/.venv/bin/engineer-ai-mcp",
+      "command": "<absolute-repository-path>/.venv/bin/engineer-ai-mcp",
       "args": [],
-      "cwd": "<absolute-path-to-this-repository>",
+      "cwd": "<absolute-repository-path>",
       "enabled": true
     }
   }
 }
 ```
 
-On Windows, use the virtual environment's `Scripts\\engineer-ai-mcp.exe` path. The path above is OpenWorker’s documented default on Linux/macOS. On Windows, use the application state directory configured by your OpenWorker installation. Do not overwrite existing MCP server entries. Keep the MCP process local and do not expose it to an untru...[truncated]
+On Windows, use `<absolute-repository-path>\\.venv\\Scripts\\engineer-ai-mcp.exe` and the application state directory configured by that OpenWorker installation. Do not overwrite existing MCP server entries. Keep this MCP process local; do not expose it as a network service.
+
+## Install and enable personas
+
+1. Install the six bundles from `openworker/personas/` using OpenWorker's Personas settings.
+2. Review the requested capabilities for each persona. The bundles request the built-in `todo` and `search` tools and the named `engineer-ai` MCP server only.
+3. Enable personas only after explicit human review and consent. The integration verifier checks that newly installed personas remain disabled by default.
+4. Start a session with ENGINEER AI Lead, staff the available specialists, create bounded board items and assign each item to the matching worker.
+5. Keep independent verification separate. The lead reviews and accepts work; workers do not approve their own results.
+
+## Verification
+
+Run the calculation and MCP tests:
+
+```bash
+pytest -q
+```
+
+With an OpenWorker source checkout available on `PYTHONPATH`, run the native integration verifier:
+
+```bash
+PYTHONPATH=/path/to/openworker python scripts/verify_openworker_integration.py
+```
+
+The verifier checks persona installation and consent defaults, board lifecycle, durable worker-session creation, assignment and event-driven worker wake routing. It captures the final model-turn delivery boundary; it does not call an LLM or claim that workers completed live engineering analysis.
+
+## Engineering and safety limits
+
+The current deterministic MCP surface contains only two calculations: motor shaft torque and gearbox output. Other specialist roles provide evidence-led reasoning and review; they do not gain additional validated calculation capabilities by virtue of their persona. The prototype does not verify catalogue limits, thermal duty, fatigue, service factors, bearing life or standards compliance. It does not control PLCs, VFDs, protection relays or production equipment. Results are decision support and require qualified engineering review before real-world use.

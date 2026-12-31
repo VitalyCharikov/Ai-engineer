@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Verify ENGINEER AI persona bundles against an installed OpenWorker source tree.
+"""Verify ENGINEER AI persona bundles and native OpenWorker team plumbing.
 
-Run with OpenWorker on PYTHONPATH, e.g.:
-  PYTHONPATH=/path/to/openworker python scripts/verify_openworker_integration.py
-This checks persona installation/consent defaults and the native board's assignment,
-worker hand-off, verification and lead-acceptance state machine. It does not call an
-LLM or claim that worker sessions have executed engineering analysis.
+This exercises persona installation, consent defaults, board lifecycle, real worker
+session creation, assignment, and event-driven wake routing. The final model-turn
+delivery boundary is captured, so this does not claim that an LLM completed analysis.
 """
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import asyncio
 
 from coworker.personas.registry import PersonaRegistry
 from coworker.server.manager import SessionManager
@@ -44,7 +42,6 @@ def verify_personas() -> None:
             assert agent.team == team, (persona_id, agent.team)
             assert agent.system_prompt.strip()
             assert "engineer-ai" in installed[persona_id]["mcp"]
-            # Third-party personas must not be enabled without explicit consent.
             assert not registry.is_enabled(persona_id), persona_id
             assert "todo" in installed[persona_id]["tools"]
         print("PASS: 6 OpenWorker personas install, resolve, and remain disabled pending consent")
@@ -84,8 +81,6 @@ def verify_board_workflow() -> None:
             board.comment("engineering-case", workers["verification"], verify["id"],
                           "Verification pass recorded; no result is accepted without source evidence.")
             board.transition("engineering-case", workers["verification"], verify["id"], "review")
-
-            # The worker cannot close its own work; only the lead can accept review.
             for item_id in source_ids + [verify["id"]]:
                 board.transition("engineering-case", lead, item_id, "done",
                                  comment="Accepted by lead after review gate.")
@@ -95,16 +90,13 @@ def verify_board_workflow() -> None:
             board.close()
 
 
-
 def verify_live_worker_sessions() -> None:
-    """Exercise OpenWorker's real staffing gate and durable worker-session spawn."""
     with TemporaryDirectory(prefix="engineer-ai-live-team-") as tmp:
         base = Path(tmp)
         workspace = base / "workspace"
         workspace.mkdir()
-        manager = SessionManager(data_dir=base ...[truncated]        try:
-            # Install through the manager's own registry and explicitly consent in this
-            # isolated test environment. Production installs still require user consent.
+        manager = SessionManager(workspace=workspace, data_dir=base / "state", model="test-model")
+        try:
             for bundle in sorted(BUNDLES.iterdir()):
                 manager.personas.install_from_dir(bundle)
             for persona_id in EXPECTED:
@@ -115,6 +107,7 @@ def verify_live_worker_sessions() -> None:
                 workspace=manager.default_workspace,
                 model=manager.model,
                 mode="interactive",
+                messages=[],
                 agent="engineer-ai-lead",
             ))
             members = [
@@ -129,13 +122,13 @@ def verify_live_worker_sessions() -> None:
             team = manager.teams.for_lead_session("engineer-lead-test")
             assert team is not None and len(team.workers) == len(members)
 
-            # Verify durable worker sessions, persona binding, team membership, and board
-            # assignment using the exact handles returned by the native staffing gate.
             for worker in created["workers"]:
                 record = manager.session_store.load(worker["session_id"])
                 assert record is not None and record.agent == worker["persona"]
+                assert record.messages == []
                 membership = manager.teams.for_worker_session(worker["session_id"])
-       ...[truncated]
+                assert membership is not None
+
             board = manager.board_create_items("engineer-lead-test", [
                 {"title": "Motor drive assessment", "criteria": "Inputs, units, operating point, equations and limits documented."},
                 {"title": "Gearbox assessment", "criteria": "Ratio, efficiency, output speed and torque verified."},
@@ -144,17 +137,13 @@ def verify_live_worker_sessions() -> None:
             ])
             assert board.get("approved") is True, board
             assert len(board["items"]) == 4
+            lead_actor = Actor(team.lead_actor, Role.LEAD)
             for item, worker in zip(board["items"], created["workers"]):
-                assigned = manager.team_store.assign(
-                    team.space, Actor(team.lead_actor, Role.LEAD), item["id"], worker["actor"]
-                )
+                assigned = manager.team_store.assign(team.space, lead_actor, item["id"], worker["actor"])
                 assert assigned
-                current = manager.team_store.get_item(team.space, item["id"], actor=Actor(team.lead_actor, Role.LEAD))
+                current = manager.team_store.get_item(team.space, item["id"], actor=lead_actor)
                 assert current["assignee"] == worker["actor"]
 
-            # Exercise the real event-driven team queue. Stub only the final model-turn
-            # delivery boundary, so this verifies wake routing without pretending an LLM
-            # generated a response or requiring provider credentials in CI.
             delivered: list[tuple[str, str, dict]] = []
             async def capture_delivery(session_id, message, *, source=None, wake=None, wake_info=None):
                 delivered.append((session_id, message, source or {}))
@@ -162,20 +151,22 @@ def verify_live_worker_sessions() -> None:
 
             manager.deliver_to_session = capture_delivery
             async def dispatch_pending_work():
-                count = await manager.team_tick()
-                await asyncio.sleep(0.02)
-                return count
+                return await manager.team_tick()
 
             dispatched = asyncio.run(dispatch_pending_work())
-            worker_session_ids = {w["session_id"] for ...[truncated]            assert worker_session_ids.issubset(routed_session_ids), (worker_session_ids, routed_session_ids)
-            for sid, message, source in delivered:
-                if sid in worker_session_ids:
-                    assert message.strip(), (sid, message)
+            worker_session_ids = {worker["session_id"] for worker in created["workers"]}
+            routed_session_ids = {session_id for session_id, _, _ in delivered}
+            assert dispatched >= len(members), (dispatched, delivered)
+            assert worker_session_ids.issubset(routed_session_ids), (worker_session_ids, routed_session_ids)
+            for session_id, message, source in delivered:
+                if session_id in worker_session_ids:
+                    assert message.strip(), (session_id, message)
                     assert source.get("connector") == "board", source
             print("PASS: OpenWorker staffing gate pre-spawns 4 durable worker sessions and assigns 4 board items")
             print("PASS: native team_tick routes assigned board work to all 4 worker-session delivery boundaries")
         finally:
             asyncio.run(manager.aclose())
+
 
 if __name__ == "__main__":
     verify_personas()

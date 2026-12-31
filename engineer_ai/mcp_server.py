@@ -1,5 +1,4 @@
 """MCP adapter exposing deterministic ENGINEER AI calculations to OpenWorker."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +12,7 @@ def build_server():
     except ImportError as exc:  # pragma: no cover - depends on optional extra
         raise RuntimeError("Install ENGINEER AI with: pip install -e '.[mcp]'") from exc
 
-    mcp = FastMCP(
+    server = FastMCP(
         "engineer-ai-calculations",
         instructions=(
             "ENGINEER AI deterministic calculation tools. Supply explicit inputs; never "
@@ -22,10 +21,33 @@ def build_server():
         ),
     )
 
-    @mcp.tool()
+    @server.tool()
     def motor_shaft_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
         """Calculate nominal motor shaft torque from mechanical output power and speed."""
         try:
             return calculate_motor_torque(power_kw, speed_rpm)
         except CalculationError as exc:
-            return {"error": str(exc), "statu
+            return {"error": str(exc), "status": "invalid_input"}
+
+    @server.tool()
+    def gearbox_output(
+        input_power_kw: float,
+        input_speed_rpm: float,
+        ratio: float,
+        efficiency: float,
+    ) -> dict[str, Any]:
+        """Calculate gearbox output speed, power and torque from explicit inputs."""
+        try:
+            return calculate_gear_output(input_power_kw, input_speed_rpm, ratio, efficiency)
+        except CalculationError as exc:
+            return {"error": str(exc), "status": "invalid_input"}
+
+    return server
+
+
+def main() -> None:
+    build_server().run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()

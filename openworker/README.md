@@ -1,24 +1,31 @@
 # ENGINEER AI personas for OpenWorker
 
-This bundle defines one engineering team lead and five specialist worker personas using OpenWorker's native persona-manifest format. It is a configuration bundle, not a separate agent runtime.
+This bundle defines one engineering team lead and five specialist worker personas using OpenWorker's native persona-manifest format. It is a configuration bundle, not a separate runtime.
 
-## Install
+## Installation
 
-1. Install and configure the ENGINEER AI MCP server first. Follow `docs/integrations/openworker.md` and verify that the MCP server is enabled and exposes `motor_shaft_torque` and `gearbox_output`.
-2. In OpenWorker, open **Personas** settings and install each persona bundle from its directory under `openworker/personas/` (or install the containing repository directory if your OpenWorker build supports bundle import).
-3. Review the capability/consent summary for every persona. The manifests request only `todo` and `search` built-in tools plus the named `engineer-ai` MCP server. Do not grant shell, git, connectors, or broader capabilities unless a task explicitly requires them.
-4. Enable the lead and worker personas after reviewing consent. Start a session with **ENGINEER AI Lead**, create a team, and staff the specialist workers from the board.
-5. Assign separate analysis items and a linked verification item. The lead must review evidence before closing work.
+1. Install and configure the ENGINEER AI MCP server as described in `docs/integrations/openworker.md`.
+2. Verify that the server exposes `motor_shaft_torque` and `gearbox_output`.
+3. Install each persona bundle from `openworker/personas/` in OpenWorker's Personas settings.
+4. Review each persona's capability and consent summary. The bundles request only `todo`, `search` and the named `engineer-ai` MCP server. Do not grant shell, git, connectors or broader capabilities unless a task explicitly requires them.
+5. Enable the lead and worker personas only after reviewing and approving their permissions.
+6. Start a session with ENGINEER AI Lead, create a team, and assign bounded board items to the matching specialists.
 
 ## Team layout
 
-- `engineer-ai-lead`: decomposes the case, staffs and coordinates specialists, reconciles conflicting findings, and owns final review.
+- `engineer-ai-lead`: scopes the case, coordinates specialists, reconciles findings and owns final review.
 - `engineer-ai-drive`: motor, VFD, electrical drive and operating-point analysis.
 - `engineer-ai-gear`: gearbox, ratio, efficiency and mechanical interface analysis.
 - `engineer-ai-strength`: load paths, strength and failure-mode analysis.
 - `engineer-ai-diagnostic`: evidence-led fault diagnosis and root-cause analysis.
-- `engineer-ai-verification`: independent check of inputs, units, arithmetic, assumptions and conclusions.
+- `engineer-ai-verification`: independent checks of inputs, units, arithmetic, assumptions and conclusions.
 
-## Important boundaries
+## Runtime protocol
 
-The current MCP server provides only two deterministic calculations: motor shaft torque and gearbox output. The other specialist roles are reasoning and evidence-review roles, ...[truncated]
+Create separate work items with explicit acceptance criteria. Assign each item to its matching worker. Treat a worker session as staffed, not as proof that analysis has completed. Review worker outputs in the board's review state, request revisions when evidence is incomplete, and accept results only after checking units, assumptions and limitations. Keep independent verification separate from the originating specialist's work.
+
+## Current capability limits
+
+The MCP server currently provides only two deterministic calculations: motor shaft torque and gearbox output. Other specialist roles are reasoning and evidence-review roles, not independently validated calculation engines. The integration does not establish catalogue suitability, thermal rating, fatigue life, service factors, bearing life or standards compliance. It does not control industrial equipment. All real-world engineering decisions require qualified human review.
+
+The integration verifier exercises OpenWorker's actual persona registry, staffing gate, durable worker sessions, board assignment and event-driven wake queue. It stubs the final model-turn delivery boundary and does not claim a live LLM analysis.
