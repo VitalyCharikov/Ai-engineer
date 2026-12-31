@@ -109,8 +109,14 @@ def calculate_solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float)
     """Calculate maximum elastic torsional shear stress in a solid circular shaft."""
     torque = _positive_finite("torque_nm", torque_nm)
     diameter = _positive_finite("diameter_mm", diameter_mm)
-    stress_mpa = 16_000.0 * torque / (math.pi * diameter**3)
-    if not math.isfinite(stress_mpa):
+    try:
+        diameter_cubed = diameter**3
+    except OverflowError:
+        raise CalculationError("shaft diameter is outside the supported numeric range") from None
+    if not math.isfinite(diameter_cubed) or diameter_cubed <= 0:
+        raise CalculationError("shaft diameter is outside the supported numeric range")
+    stress_mpa = 16_000.0 * torque / (math.pi * diameter_cubed)
+    if not math.isfinite(stress_mpa) or stress_mpa <= 0:
         raise CalculationError("calculated torsional stress is outside the finite numeric range")
     return {
         "calculation": "solid_shaft_torsional_stress",
@@ -145,11 +151,17 @@ def calculate_solid_shaft_combined_stress(
     diameter = _positive_finite("diameter_mm", diameter_mm)
     yield_strength = _positive_finite("yield_strength_mpa", yield_strength_mpa)
 
-    denominator = math.pi * diameter**3
+    try:
+        diameter_cubed = diameter**3
+    except OverflowError:
+        raise CalculationError("shaft diameter is outside the supported numeric range") from None
+    if not math.isfinite(diameter_cubed) or diameter_cubed <= 0:
+        raise CalculationError("shaft diameter is outside the supported numeric range")
+    denominator = math.pi * diameter_cubed
     bending_stress = 32_000.0 * bending / denominator
     torsional_stress = 16_000.0 * torque / denominator
     equivalent_stress = math.hypot(bending_stress, math.sqrt(3.0) * torsional_stress)
-    if not all(math.isfinite(v) for v in (bending_stress, torsional_stress, equivalent_stress)):
+    if not all(math.isfinite(v) for v in (bending_stress, torsional_stress, equivalent_stress)) or equivalent_stress <= 0:
         raise CalculationError("calculated shaft stress is outside the finite numeric range")
     safety_factor = yield_strength / equivalent_stress
     if not math.isfinite(safety_factor):
