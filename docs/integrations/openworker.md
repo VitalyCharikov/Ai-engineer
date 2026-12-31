@@ -112,3 +112,7 @@ OpenWorker can use a local Ollama model. This avoids Vercel AI Gateway or anothe
 For unattended CLI runs, choose an approval mode explicitly. `auto-approve` is appropriate only when the enabled tool set has been reviewed and restricted; do not enable shell or other broad host-control tools for an unattended engineering run. Keep interactive approval as the default for normal desktop use.
 
 The local model is a no-fee execution option, not a substitute for independent engineering verification. Treat its explanations as drafts and use deterministic ENGINEER AI calculations as the numerical source of truth.
+
+### Strict unit handling
+
+The MCP schema and all six ENGINEER AI persona manifests explicitly require numeric inputs in the exact units named by each parameter. In particular, parameters ending in `_nm` accept N·m, not N·mm; `_mm` accepts mm; `_mpa` accepts MPa; `_kw` accepts kW; and `_rpm` accepts rpm. Workers must compare echoed tool inputs with the source values before using a result. A successful tool call does not validate the units supplied by the model.
