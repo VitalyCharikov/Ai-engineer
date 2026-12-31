@@ -90,3 +90,29 @@ def calculate_gear_output(
         "assumptions": ["Ratio is input speed divided by output speed.", "Efficiency is total transmission efficiency."],
         "limitations": ["Does not verify gearbox thermal rating, service factor, peak torque, catalogue limits, or bearing life."],
     }
+
+
+
+def calculate_solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float) -> dict[str, Any]:
+    """Calculate maximum elastic torsional shear stress in a solid circular shaft."""
+    torque = _positive_finite("torque_nm", torque_nm)
+    diameter = _positive_finite("diameter_mm", diameter_mm)
+    stress_mpa = 16_000.0 * torque / (math.pi * diameter**3)
+    if not math.isfinite(stress_mpa):
+        raise CalculationError("calculated torsional stress is outside the finite numeric range")
+    return {
+        "calculation": "solid_shaft_torsional_stress",
+        "status": "calculated_not_independently_approved",
+        "inputs": {"torque_nm": torque, "diameter_mm": diameter},
+        "equation": "τ_max [MPa] = 16 × T [N·m] × 1000 / (π × d [mm]^3)",
+        "substitution": f"τ_max = 16000 × {torque:g} / (π × {diameter:g}^3)",
+        "result": {"maximum_torsional_shear_stress_mpa": stress_mpa},
+        "assumptions": [
+            "Shaft is solid and circular with constant diameter.",
+            "Loading is pure torsion and the elastic torsion formula applies.",
+            "Torque is a magnitude; stress concentrations and dynamic effects are excluded.",
+        ],
+        "limitations": [
+            "Does not assess bending, combined loading, fatigue, keyways, shoulders, material strength, or design safety factor."
+        ],
+    }
