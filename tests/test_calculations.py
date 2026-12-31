@@ -36,3 +36,23 @@ def test_rejects_invalid_efficiency(efficiency):
 def test_rejects_boolean_as_number():
     with pytest.raises(CalculationError):
         calculate_motor_torque(True, 1500)
+
+
+def test_rejects_motor_integer_too_large_for_float():
+    with pytest.raises(CalculationError):
+        calculate_motor_torque(10**10000, 1500)
+
+
+def test_rejects_motor_result_overflow():
+    with pytest.raises(CalculationError):
+        calculate_motor_torque(1e308, 1)
+
+
+def test_rejects_gearbox_output_speed_overflow():
+    with pytest.raises(CalculationError):
+        calculate_gear_output(1, 1e308, 1e-308, 1)
+
+
+def test_rejects_efficiency_integer_overflow():
+    with pytest.raises(CalculationError):
+        calculate_gear_output(1, 1500, 10, 10**10000)
