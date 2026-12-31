@@ -33,6 +33,45 @@ def _nonnegative_finite(name: str, value: float) -> float:
     return value
 
 
+def _display_value(value: Any) -> str:
+    if isinstance(value, float):
+        return f"{value:.6g}"
+    return str(value)
+
+
+def _with_deterministic_report(payload: dict[str, Any]) -> dict[str, Any]:
+    """Attach a compact report to the combined shaft-stress result."""
+    if payload.get("calculation") != "solid_shaft_combined_bending_torsion":
+        return payload
+
+    lines = [
+        "ENGINEER AI — COMBINED SHAFT STRESS REPORT",
+        "Status: CALCULATED, NOT INDEPENDENTLY APPROVED",
+        "Verified tool inputs:",
+    ]
+    for name, value in payload["input_echo"].items():
+        lines.append(f"- {name} = {_display_value(value)} {payload['input_units'][name]}")
+    lines.append("Calculated results:")
+    for name, value in payload["result"].items():
+        unit = "MPa" if name.endswith("_mpa") else (
+            "dimensionless" if name == "yield_safety_factor" else ""
+        )
+        lines.append(f"- {name} = {_display_value(value)} {unit}".rstrip())
+    screening = payload["screening"]
+    lines.extend([
+        "Static yield screening:",
+        f"- {screening['nominal_static_yield_comparison']}",
+        "- Design approval: NOT APPROVED",
+        "Required follow-up checks:",
+    ])
+    lines.extend(f"- {item}" for item in screening["required_follow_up_checks"])
+    lines.append("Assumptions:")
+    lines.extend(f"- {item}" for item in payload["assumptions"])
+    lines.append("Limitations:")
+    lines.extend(f"- {item}" for item in payload["limitations"])
+    return {**payload, "report_markdown": "\n".join(lines)}
+
+
 def calculate_motor_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
     """Calculate nominal shaft torque from mechanical power and rotational speed."""
     power = _positive_finite("power_kw", power_kw)
@@ -40,7 +79,7 @@ def calculate_motor_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
     torque = 9550.0 * power / speed
     if not math.isfinite(torque):
         raise CalculationError("calculated torque is outside the finite numeric range")
-    return {
+    return _with_deterministic_report({
         "calculation": "motor_shaft_torque",
         "status": "calculated_not_independently_approved",
         "inputs": {"power_kw": power, "speed_rpm": speed},
@@ -51,7 +90,7 @@ def calculate_motor_torque(power_kw: float, speed_rpm: float) -> dict[str, Any]:
         "result": {"torque_nm": torque},
         "assumptions": ["Power is mechanical shaft output power.", "Speed is rotational shaft speed."],
         "limitations": ["Does not establish motor suitability, overload capability, duty rating, or safety margin."],
-    }
+    })
 
 
 def calculate_gear_output(
@@ -77,7 +116,7 @@ def calculate_gear_output(
     output_torque = 9550.0 * output_power / output_speed
     if not all(math.isfinite(value) for value in (output_speed, output_power, output_torque)):
         raise CalculationError("calculated gearbox output is outside the finite numeric range")
-    return {
+    return _with_deterministic_report({
         "calculation": "gearbox_output",
         "status": "calculated_not_independently_approved",
         "inputs": {
@@ -110,7 +149,7 @@ def calculate_gear_output(
         },
         "assumptions": ["Ratio is input speed divided by output speed.", "Efficiency is total transmission efficiency."],
         "limitations": ["Does not verify gearbox thermal rating, service factor, peak torque, catalogue limits, or bearing life."],
-    }
+    })
 
 
 
@@ -127,7 +166,7 @@ def calculate_solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float)
     stress_mpa = 16_000.0 * torque / (math.pi * diameter_cubed)
     if not math.isfinite(stress_mpa) or stress_mpa <= 0:
         raise CalculationError("calculated torsional stress is outside the finite numeric range")
-    return {
+    return _with_deterministic_report({
         "calculation": "solid_shaft_torsional_stress",
         "status": "calculated_not_independently_approved",
         "inputs": {"torque_nm": torque, "diameter_mm": diameter},
@@ -144,7 +183,7 @@ def calculate_solid_shaft_torsional_stress(torque_nm: float, diameter_mm: float)
         "limitations": [
             "Does not assess bending, combined loading, fatigue, keyways, shoulders, material strength, or design safety factor."
         ],
-    }
+    })
 
 
 
@@ -178,7 +217,7 @@ def calculate_solid_shaft_combined_stress(
     if not math.isfinite(safety_factor):
         raise CalculationError("calculated safety factor is outside the finite numeric range")
 
-    return {
+    return _with_deterministic_report({
         "calculation": "solid_shaft_combined_bending_torsion",
         "status": "calculated_not_independently_approved",
         "inputs": {
@@ -236,7 +275,7 @@ def calculate_solid_shaft_combined_stress(
             "Does not assess fatigue, stress concentrations, keyways, shoulders, combined axial loading, deflection, buckling, shock loads, or standards-specific design factors.",
             "The yield safety factor is not a complete design approval or operating authorization.",
         ],
-    }
+    })
 
 
 def calculate_required_solid_shaft_diameter(
@@ -261,7 +300,7 @@ def calculate_required_solid_shaft_diameter(
     if not math.isfinite(diameter) or diameter <= 0:
         raise CalculationError("calculated shaft diameter is outside the finite numeric range")
 
-    return {
+    return _with_deterministic_report({
         "calculation": "required_solid_shaft_diameter_combined_bending_torsion",
         "status": "calculated_not_independently_approved",
         "inputs": {
@@ -293,4 +332,4 @@ def calculate_required_solid_shaft_diameter(
             "Does not include fatigue, stress concentrations, keyways, shoulders, deflection, critical speed, buckling, corrosion allowance, manufacturing tolerances, or standards-specific design factors.",
             "Select and verify a practical standard diameter only after checking all omitted failure modes and operating conditions.",
         ],
-    }
+    })
