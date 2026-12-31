@@ -5,6 +5,9 @@ from engineer_ai.calculations import (
     CalculationError,
     calculate_gear_output,
     calculate_motor_torque,
+    calculate_solid_shaft_torsional_stress,
+    calculate_solid_shaft_combined_stress,
+    calculate_required_solid_shaft_diameter,
 )
 
 
@@ -120,3 +123,29 @@ def test_required_solid_shaft_diameter_known_value():
 def test_rejects_invalid_required_shaft_diameter_inputs(bending, torque, yield_strength, safety_factor):
     with pytest.raises(CalculationError):
         calculate_required_solid_shaft_diameter(bending, torque, yield_strength, safety_factor)
+
+
+@pytest.mark.parametrize("diameter", [1e-200, 1e200])
+def test_rejects_shaft_diameter_outside_supported_numeric_range(diameter):
+    with pytest.raises(CalculationError):
+        calculate_solid_shaft_torsional_stress(100, diameter)
+
+
+@pytest.mark.parametrize("diameter", [1e-200, 1e200])
+def test_rejects_combined_shaft_diameter_outside_supported_numeric_range(diameter):
+    with pytest.raises(CalculationError):
+        calculate_solid_shaft_combined_stress(100, 100, diameter, 355)
+
+
+def test_package_exports_all_calculation_functions():
+    import engineer_ai
+
+    expected = {
+        "calculate_motor_torque",
+        "calculate_gear_output",
+        "calculate_solid_shaft_torsional_stress",
+        "calculate_solid_shaft_combined_stress",
+        "calculate_required_solid_shaft_diameter",
+    }
+    assert expected.issubset(set(engineer_ai.__all__))
+    assert all(callable(getattr(engineer_ai, name)) for name in expected)
