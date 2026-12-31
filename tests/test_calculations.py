@@ -71,3 +71,28 @@ def test_solid_shaft_torsional_stress_known_value():
 def test_rejects_invalid_solid_shaft_inputs(torque, diameter):
     with pytest.raises(CalculationError):
         calculate_solid_shaft_torsional_stress(torque, diameter)
+
+
+def test_solid_shaft_combined_bending_and_torsion_known_value():
+    result = calculate_solid_shaft_combined_stress(
+        bending_moment_nm=500,
+        torque_nm=300,
+        diameter_mm=40,
+        yield_strength_mpa=355,
+    )
+    bending = 32_000 * 500 / (math.pi * 40**3)
+    torsion = 16_000 * 300 / (math.pi * 40**3)
+    equivalent = math.sqrt(bending**2 + 3 * torsion**2)
+    assert result["result"]["bending_stress_mpa"] == pytest.approx(bending)
+    assert result["result"]["torsional_shear_stress_mpa"] == pytest.approx(torsion)
+    assert result["result"]["von_mises_equivalent_stress_mpa"] == pytest.approx(equivalent)
+    assert result["result"]["yield_safety_factor"] == pytest.approx(355 / equivalent)
+
+
+@pytest.mark.parametrize(
+    "bending,torque,diameter,yield_strength",
+    [(0, 300, 40, 355), (500, -1, 40, 355), (500, 300, 0, 355), (500, 300, 40, math.inf)],
+)
+def test_rejects_invalid_combined_shaft_inputs(bending, torque, diameter, yield_strength):
+    with pytest.raises(CalculationError):
+        calculate_solid_shaft_combined_stress(bending, torque, diameter, yield_strength)
