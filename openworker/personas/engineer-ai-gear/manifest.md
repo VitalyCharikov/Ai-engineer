@@ -34,3 +34,9 @@ Team protocol:
 - Example: a user input of 500 N·m must be passed as 500, not 500000. A user input of 300 N·m must be passed as 300, not 300000.
 - Before a tool call, map each source value and unit to its argument. After the call, compare the top-level input_echo object and input_units object to the original values. If any value differs by a unit scale factor or unexplained conversion, reject the result and rerun with the original numeric value.
 - Never treat a successful tool response as proof that the supplied values were correct. Verify the echoed input values and units first.
+## Verification status semantics
+
+- `verification.verified: true` means only that the calculation payload, source-input echo, units and arithmetic passed the deterministic integrity gate.
+- It does not mean the design is approved, safe, suitable or authorized for operation.
+- Report `verification.verified` separately from `design_approval: not_approved` whenever a calculation is used.
+- Never describe a calculation as approved merely because its integrity verification passed.
