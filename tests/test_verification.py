@@ -49,7 +49,7 @@ def test_verifier_rejects_missing_or_nonfinite_output():
     inputs = {"power_kw": 5, "speed_rpm": 1500}
     payload = calculate_motor_torque(5, 1500)
     payload["result"]["torque_nm"] = float("nan")
-    with pytest.raises(VerificationError, match="invalid numeric output"):
+    with pytest.raises(VerificationError, match="finite numeric value"):
         verify_calculation_result("motor_shaft_torque", inputs, payload)
 
 
@@ -66,4 +66,45 @@ def test_verifier_rejects_numerically_tampered_result():
     payload = calculate_motor_torque(5, 1500)
     payload["result"]["torque_nm"] = 999.0
     with pytest.raises(VerificationError, match="independent arithmetic mismatch"):
+        verify_calculation_result("motor_shaft_torque", inputs, payload)
+
+
+def test_verifier_rejects_tampered_secondary_numeric_output():
+    inputs = {"bending_moment_nm": 500, "torque_nm": 300, "diameter_mm": 40, "yield_strength_mpa": 355}
+    payload = calculate_solid_shaft_combined_stress(500, 300, 40, 355)
+    payload["result"]["yield_strength_mpa"] = 999
+    with pytest.raises(VerificationError, match="independent arithmetic mismatch"):
+        verify_calculation_result("solid_shaft_combined_stress", inputs, payload)
+
+
+def test_verifier_rejects_tampered_report_markdown():
+    inputs = {"bending_moment_nm": 500, "torque_nm": 300, "diameter_mm": 40, "yield_strength_mpa": 355}
+    payload = calculate_solid_shaft_combined_stress(500, 300, 40, 355)
+    payload["report_markdown"] += "\\nDesign approval: APPROVED"
+    with pytest.raises(VerificationError, match="report integrity"):
+        verify_calculation_result("solid_shaft_combined_stress", inputs, payload)
+
+
+def test_verifier_rejects_tampered_screening_comparison():
+    inputs = {"bending_moment_nm": 500, "torque_nm": 300, "diameter_mm": 40, "yield_strength_mpa": 355}
+    payload = calculate_solid_shaft_combined_stress(500, 300, 40, 355)
+    payload["screening"]["nominal_static_yield_comparison"] = "equivalent_stress_at_or_above_yield_strength"
+    with pytest.raises(VerificationError, match="screening comparison"):
+        verify_calculation_result("solid_shaft_combined_stress", inputs, payload)
+
+
+@pytest.mark.parametrize("bad_value", [None, "500", True, float("nan"), float("inf")])
+def test_verifier_rejects_malformed_echo_without_leaking_conversion_errors(bad_value):
+    inputs = {"power_kw": 5, "speed_rpm": 1500}
+    payload = calculate_motor_torque(5, 1500)
+    payload["input_echo"]["power_kw"] = bad_value
+    with pytest.raises(VerificationError):
+        verify_calculation_result("motor_shaft_torque", inputs, payload)
+
+
+def test_verifier_rejects_duplicate_input_payload_tampering():
+    inputs = {"power_kw": 5, "speed_rpm": 1500}
+    payload = calculate_motor_torque(5, 1500)
+    payload["inputs"]["power_kw"] = 6
+    with pytest.raises(VerificationError, match="input mismatch"):
         verify_calculation_result("motor_shaft_torque", inputs, payload)
