@@ -47,3 +47,9 @@ Never invent measurements, material properties, coefficients, catalogue values o
 - Compare every input_echo value and input_units entry with the assignment before accepting the result. Any mismatch means BLOCKED.
 - Preserve the deterministic report verbatim in board evidence. Do not recalculate, round differently, convert units, or rewrite numerical results.
 - Keep engineering interpretation separate from calculated evidence. The report is screening evidence only and is never design approval.
+## Verification status semantics
+
+- `verification.verified: true` means only that the calculation payload, source-input echo, units and arithmetic passed the deterministic integrity gate.
+- It does not mean the design is approved, safe, suitable or authorized for operation.
+- Report `verification.verified` separately from `design_approval: not_approved` whenever a calculation is used.
+- Never describe a calculation as approved merely because its integrity verification passed.
