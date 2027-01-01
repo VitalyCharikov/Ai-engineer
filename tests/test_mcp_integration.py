@@ -24,6 +24,8 @@ async def _exercise_server():
             )
             payload = json.loads(result.content[0].text)
             assert payload["result"]["output_torque_nm"] == pytest.approx(2721.75)
+            assert payload["verification"]["verified"] is True
+            assert payload["verification"]["tool"] == "gearbox_output"
 
             shaft = await session.call_tool(
                 "solid_shaft_torsional_stress", {"torque_nm": 100, "diameter_mm": 50}
@@ -32,6 +34,8 @@ async def _exercise_server():
             assert shaft_payload["result"]["maximum_torsional_shear_stress_mpa"] == pytest.approx(
                 16_000 * 100 / (3.141592653589793 * 50**3)
             )
+            assert shaft_payload["verification"]["verified"] is True
+            assert shaft_payload["verification"]["tool"] == "solid_shaft_torsional_stress"
 
             combined = await session.call_tool(
                 "solid_shaft_combined_stress",
@@ -44,6 +48,8 @@ async def _exercise_server():
             )
             combined_payload = json.loads(combined.content[0].text)
             assert combined_payload["result"]["yield_safety_factor"] > 0
+            assert combined_payload["verification"]["verified"] is True
+            assert combined_payload["verification"]["design_approval"] == "not_approved"
             assert "report_markdown" in combined_payload
             assert "Design approval: NOT APPROVED" in combined_payload["report_markdown"]
             assert combined_payload["input_echo"] == {
