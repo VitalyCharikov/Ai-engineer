@@ -24,7 +24,7 @@ A multi-agent engineering decision-support system focused on calculation accurac
 
 ## Deterministic result verification
 
-`engineer_ai.verify_calculation_result(tool_name, source_inputs, payload)` checks the exact input echo and unit contract, rejects missing or non-finite outputs, independently recomputes each published numeric result, and prevents a calculation payload from claiming design approval. It is intended as a deterministic gate before an agent uses or reports an MCP result. A successful integrity check is not engineering approval and does not replace review of assumptions, operating conditions, fatigue, standards or omitted failure modes.
+`engineer_ai.verify_calculation_result(tool_name, source_inputs, payload)` checks the exact input echo and unit contract, rejects missing or non-finite outputs, independently recomputes each published numeric result, and prevents a calculation payload from claiming design approval. The MCP server invokes it automatically before releasing any successful calculation result to OpenWorker; mismatches fail closed with `verification_failed`. A successful integrity check is not engineering approval and does not replace review of assumptions, operating conditions, fatigue, standards or omitted failure modes.
 
 The MCP tools document explicit input units, and the OpenWorker personas enforce a strict unit contract: workers must not silently convert values and must compare echoed tool inputs with source values before using a result.
 
