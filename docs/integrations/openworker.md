@@ -115,7 +115,7 @@ OpenWorker can use a local Ollama model. This avoids Vercel AI Gateway or anothe
      --prompt 'Use ENGINEER AI motor_shaft_torque for 5 kW at 1500 rpm.'
    ```
 
-For unattended CLI runs, choose an approval mode explicitly. `auto-approve` is appropriate only when the enabled tool set has been reviewed and restricted; do not enable shell or other broad host-control tools for an unattended engineering run. Keep interactive approval as the default for normal desktop use.
+For unattended CLI runs, choose an approval mode explicitly. In OpenWorker headless mode, `auto-approve` requires an active configured reviewer; without one, approval-required tool calls fail closed because no person is available to answer. `bypass-approvals` bypasses approval gates entirely and is suitable only for a controlled test whose enabled tool set has been deliberately restricted and reviewed (for example, this local calculation MCP plus `todo` and `search`). Never use bypass mode with shell, broad file-system, git-write, connector or production-control tools. Keep interactive approval as the default for normal desktop use.
 
 The local model is a no-fee execution option, not a substitute for independent engineering verification. Treat its explanations as drafts and use deterministic ENGINEER AI calculations as the numerical source of truth.
 
