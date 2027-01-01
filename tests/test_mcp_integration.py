@@ -72,12 +72,16 @@ async def _exercise_server():
             )
             sizing_payload = json.loads(sizing.content[0].text)
             assert sizing_payload["result"]["minimum_theoretical_diameter_mm"] > 0
+            assert sizing_payload["verification"]["verified"] is True
+            assert sizing_payload["verification"]["tool"] == "required_solid_shaft_diameter"
 
             motor = await session.call_tool(
                 "motor_shaft_torque", {"power_kw": 5, "speed_rpm": 1500}
             )
             motor_payload = json.loads(motor.content[0].text)
             assert motor_payload["result"]["torque_nm"] == pytest.approx(31.8333333333)
+            assert motor_payload["verification"]["verified"] is True
+            assert motor_payload["verification"]["tool"] == "motor_shaft_torque"
 
             invalid = await session.call_tool("motor_shaft_torque", {"power_kw": -1, "speed_rpm": 1500})
             invalid_payload = json.loads(invalid.content[0].text)
