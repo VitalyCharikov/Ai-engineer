@@ -43,7 +43,12 @@ def verify_personas() -> None:
             assert agent.system_prompt.strip()
             assert "engineer-ai" in installed[persona_id]["mcp"]
             assert not registry.is_enabled(persona_id), persona_id
-            assert "todo" in installed[persona_id]["tools"]
+            assert set(installed[persona_id]["tools"]) == {"todo", "search"}, persona_id
+            assert installed[persona_id]["mcp"] == ["engineer-ai"], persona_id
+            assert installed[persona_id]["recommended_mode"] == "interactive", persona_id
+            assert "verification.verified" in agent.system_prompt, persona_id
+            assert "design_approval: not_approved" in agent.system_prompt, persona_id
+            assert "Never describe a calculation as approved" in agent.system_prompt, persona_id
         print("PASS: 6 OpenWorker personas install, resolve, and remain disabled pending consent")
 
 
@@ -85,7 +90,7 @@ def verify_board_workflow() -> None:
                 board.transition("engineering-case", lead, item_id, "done",
                                  comment="Accepted by lead after review gate.")
                 assert board.get_item("engineering-case", item_id, actor=lead)["state"] == "done"
-            print("PASS: 4 specialist work items + independent verification traverse native board gates")
+            print("PASS: 4 domain-specialist work items + independent verification traverse native board gates")
         finally:
             board.close()
 
@@ -114,6 +119,7 @@ def verify_live_worker_sessions() -> None:
                 {"persona": "engineer-ai-drive", "name": "drive", "reason": "Motor and drive assessment"},
                 {"persona": "engineer-ai-gear", "name": "gear", "reason": "Gearbox and transmission assessment"},
                 {"persona": "engineer-ai-diagnostic", "name": "diagnostic", "reason": "Evidence-led fault diagnosis"},
+                {"persona": "engineer-ai-strength", "name": "strength", "reason": "Mechanical strength and failure-mode assessment"},
                 {"persona": "engineer-ai-verification", "name": "verifier", "reason": "Independent verification"},
             ]
             created = manager.create_team("engineer-lead-test", members)
@@ -133,10 +139,11 @@ def verify_live_worker_sessions() -> None:
                 {"title": "Motor drive assessment", "criteria": "Inputs, units, operating point, equations and limits documented."},
                 {"title": "Gearbox assessment", "criteria": "Ratio, efficiency, output speed and torque verified."},
                 {"title": "Fault diagnosis", "criteria": "Hypotheses separated from evidence; missing measurements listed."},
+                {"title": "Mechanical strength assessment", "criteria": "Loads, stresses, failure modes, assumptions and missing data documented."},
                 {"title": "Independent verification", "criteria": "Check source findings, units, arithmetic and assumptions."},
             ])
             assert board.get("approved") is True, board
-            assert len(board["items"]) == 4
+            assert len(board["items"]) == 5
             lead_actor = Actor(team.lead_actor, Role.LEAD)
             for item, worker in zip(board["items"], created["workers"]):
                 assigned = manager.team_store.assign(team.space, lead_actor, item["id"], worker["actor"])
@@ -162,8 +169,8 @@ def verify_live_worker_sessions() -> None:
                 if session_id in worker_session_ids:
                     assert message.strip(), (session_id, message)
                     assert source.get("connector") == "board", source
-            print("PASS: OpenWorker staffing gate pre-spawns 4 durable worker sessions and assigns 4 board items")
-            print("PASS: native team_tick routes assigned board work to all 4 worker-session delivery boundaries")
+            print("PASS: OpenWorker staffing gate pre-spawns 5 durable worker sessions and assigns 5 board items")
+            print("PASS: native team_tick routes assigned board work to all 5 worker-session delivery boundaries")
         finally:
             asyncio.run(manager.aclose())
 
