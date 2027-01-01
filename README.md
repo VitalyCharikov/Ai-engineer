@@ -1,32 +1,32 @@
 # ENGINEER AI
 
-A multi-agent engineering decision-support system focused on calculation accuracy, traceability, and independent verification.
+A multi-agent engineering decision-support system focused on calculation accuracy, traceability, and independent verification. OpenWorker is used as the agent runtime; ENGINEER AI owns the engineering domain logic and calculation core.
 
-## Planned specialist agents
+## Architecture
 
-- **ORCHESTRATOR AI** — clarifies the engineering task, validates input completeness, delegates work, and assembles the report.
-- **DRIVE AI** — electric motors, drives, operating modes, and drive calculations.
-- **GEAR AI** — gear reducers and mechanical transmissions.
-- **STRENGTH AI** — loads, stresses, strength, and mechanical integrity.
-- **DIAGNOSTIC AI** — structured fault diagnosis and cause analysis.
-- **VERIFICATION AI** — independent checks of calculations, units, assumptions, and contradictions.
+- **OpenWorker** — agent runtime, team coordination and task execution.
+- **ORCHESTRATOR AI** — scopes tasks, checks input completeness and assembles reports.
+- **DRIVE AI** — motors and electric drives.
+- **GEAR AI** — reducers and mechanical transmissions.
+- **STRENGTH AI** — loads and mechanical integrity.
+- **DIAGNOSTIC AI** — evidence-based fault analysis.
+- **VERIFICATION AI** — independent arithmetic, units and assumption checks.
+- **Python calculation core** — deterministic engineering calculations exposed to OpenWorker through MCP.
 
 ## Engineering principles
 
-1. Do not invent input data, material properties, coefficients, catalogue values, or standards.
-2. Distinguish user-provided data, calculated values, assumptions, and unknowns.
-3. Show formulas, units, substitutions, and intermediate results.
+1. Do not invent input data, material properties, coefficients, catalogue values or standards.
+2. Distinguish user-provided data, calculated values, assumptions and unknowns.
+3. Show formulas, units, substitutions and intermediate results.
 4. Independently verify critical calculations before accepting conclusions.
 5. State limitations and request missing data when they materially affect the result.
-6. Do not issue commands to real equipment, drives, or controllers.
+6. Do not issue commands to real equipment, drives or controllers.
 
-## Planned technology
+## Deterministic result verification
 
-- TypeScript and Vercel Eve for agent orchestration.
-- Python for the calculation core.
-- Next.js for the web interface.
+`engineer_ai.verify_calculation_result(tool_name, source_inputs, payload)` checks the exact input echo and unit contract, rejects missing or non-finite outputs, independently recomputes each published numeric result, and prevents a calculation payload from claiming design approval. The MCP server invokes it automatically before releasing any successful calculation result to OpenWorker; mismatches fail closed with `verification_failed`. A successful integrity check is not engineering approval and does not replace review of assumptions, operating conditions, fatigue, standards or omitted failure modes.
 
-The architecture and implementation are under development. No calculation module should be treated as validated until it has automated tests and independent engineering review.
+The MCP tools document explicit input units, and the OpenWorker personas enforce a strict unit contract: workers must not silently convert values and must compare echoed tool inputs with source values before using a result.
 
 ## License
 

@@ -1,77 +1,66 @@
-# ENGINEER AI — architecture baseline
+# ENGINEER AI — integrated architecture
 
 ## Purpose
-ENGINEER AI is a semi-autonomous engineering decision-support system. It prepares traceable calculations and diagnostic analyses. It does not directly control industrial equipment.
+ENGINEER AI is a semi-autonomous engineering decision-support system. It prepares traceable calculations and diagnostic analyses. It does not directly control industrial equipment or authorize operation.
 
-## Initial topology
-Use one eve root agent with declared specialist subagents. Do not split specialists into separately deployed root agents until independent deployment, release, or dependency requirements justify that complexity.
+## Runtime topology
+OpenWorker provides the agent runtime, task board, worker sessions and execution environment. ENGINEER AI provides the engineering role definitions, deterministic calculation core, input/unit contracts and result-integrity policy.
 
-User -> ORCHESTRATOR AI -> DRIVE AI / GEAR AI / STRENGTH AI / DIAGNOSTIC AI / VERIFICATION AI -> ENGINEERING REPORT
+User → ENGINEER AI Lead → Drive / Gear / Strength / Diagnostic specialists → deterministic ENGINEER AI MCP calculations → Independent Verifier → Lead review → engineering report.
+
+The calculation core is separate from language-model reasoning and is exposed over local MCP stdio. The MCP server verifies each successful calculation response before returning it to OpenWorker. A successful integrity check confirms the arithmetic and payload contract only; it is not design approval.
 
 ## Responsibilities
 
-### ORCHESTRATOR AI
-- Restate the engineering objective and identify the required output.
-- Separate supplied data, derived data, assumptions, and unknowns.
-- Check whether input data are sufficient for a safe calculation.
-- Delegate bounded tasks to relevant specialists.
-- Reconcile results and produce a structured engineering report.
+### ENGINEER AI Lead
+- Define the objective, deliverable and acceptance criteria.
+- Separate supplied facts, calculated values, assumptions and unknowns.
+- Delegate bounded tasks to available specialists after staffing approval.
+- Reconcile disagreements and require evidence for conclusions.
+- Keep independent verification separate from the originating specialist.
+- Produce the final report with provenance, equations, results, limitations and unresolved checks.
 
-### DRIVE AI
-- Analyze motors, electric drives, duty cycles, starting, braking, and drive sizing.
-- State equations, units, operating assumptions, and required nameplate or catalogue data.
+### Drive Specialist
+- Review motor, VFD, supply, operating-point and duty-cycle information.
+- Distinguish electrical input power from mechanical shaft output power.
+- Avoid inferring efficiency, power factor or overload capability without evidence.
 
-### GEAR AI
-- Analyze gear reducers, gear trains, couplings, shafts, and transmission ratios.
-- Check torque, speed, service conditions, efficiency, and manufacturer limits when data are available.
+### Gear Specialist
+- Review gearbox ratio, efficiency, output speed, torque and mechanical interfaces.
+- Request catalogue limits, service factor, thermal rating and duty data before judging suitability.
 
-### STRENGTH AI
-- Analyze loads, stresses, deflection, fatigue where supported by input data, and strength margins.
-- Identify the applicable failure mode and distinguish nominal from design values.
+### Strength Specialist
+- Review declared loads, geometry, material properties and failure modes.
+- Use supported deterministic shaft calculations where applicable.
+- Identify fatigue, stress concentrations, deflection, buckling and standards checks that remain outstanding.
 
-### DIAGNOSTIC AI
-- Build fault hypotheses from symptoms, measurements, operating history, and maintenance evidence.
-- Rank hypotheses only when evidence supports ranking; propose safe diagnostic checks.
+### Diagnostic Specialist
+- Separate observed symptoms from fault hypotheses.
+- Rank causes only when supported by measurements and maintenance evidence.
+- Recommend safe inspections and measurements, never protection bypasses or equipment commands.
 
-### VERIFICATION AI
-- Independently recompute critical numerical results where possible.
-- Check dimensional consistency, unit conversions, arithmetic, assumptions, and contradictions.
-- Mark any result that cannot be independently verified.
+### Independent Verifier
+- Check source inputs, units, arithmetic, assumptions and contradictions independently.
+- Distinguish verified arithmetic from verified engineering suitability.
+- Mark unsupported conclusions as unverified rather than filling gaps with guesses.
 
-## Mandatory calculation protocol
-1. List all input values with units and provenance.
-2. Identify missing inputs that materially affect the result.
-3. State governing equations and applicability conditions.
-4. Show substitutions and intermediate calculations.
-5. Check dimensions and unit conversions.
-6. Independently verify critical results.
-7. State uncertainty, assumptions, limitations, and decision boundaries.
-8. Do not present an estimate as a certified design calculation.
+## Deterministic calculation scope
+The MCP server exposes five calculations:
+1. Motor shaft torque from mechanical power and rotational speed.
+2. Gearbox output speed, power and torque from ratio and efficiency.
+3. Elastic torsional shear stress for a solid circular shaft.
+4. Nominal static combined bending/torsion stress and von Mises yield screening for a solid circular shaft.
+5. Theoretical strength-only solid-shaft diameter sizing for static combined bending and torsion.
 
-## Engineering safety boundary
-- Never invent standards, clauses, material properties, allowable stresses, coefficients, catalogue data, or measured values.
-- Ask for the exact standard and edition when compliance depends on it.
-- Do not provide commands or parameter changes for live PLCs, VFDs, protection relays, or other controllers.
-- Recommendations affecting real equipment require qualified human review and site-specific safety procedures.
-- If evidence is insufficient, report that the conclusion cannot be verified.
+The shaft calculations do not establish fatigue life, stress concentration factors, bearing life, deflection acceptability, critical speed, thermal duty, catalogue suitability or standards compliance. A numerical safety factor is not a complete design approval.
 
-## Report structure
-1. Task and intended decision
-2. Input data and sources
-3. Missing data
-4. Assumptions and applicability
-5. Method and equations
-6. Calculation and intermediate values
-7. Independent verification
-8. Findings and limitations
-9. Recommendations and required human checks
+## Safety and execution boundaries
+- Never invent measurements, material properties, coefficients, catalogue data or standards.
+- Preserve the exact unit contract of every MCP parameter; do not silently convert N·m to N·mm or kW to W.
+- Do not issue commands to PLCs, VFDs, protection relays or production systems.
+- Keep personas disabled until a human reviews and approves their capabilities.
+- Require qualified engineering review before any real-world design or operating decision.
+- Local model execution avoids paid inference APIs but does not guarantee reliable autonomous engineering analysis.
 
-## Implementation sequence
-1. Initialize the repository with the current eve CLI.
-2. Read the generated AGENTS.md and version-matched docs.
-3. Add root orchestrator instructions.
-4. Add declared specialist subagents and their instructions.
-5. Implement calculations as deterministic, typed code — not free-form model arithmetic.
-6. Add unit tests, reference cases, and boundary-condition tests.
-7. Add evaluation cases for delegation, missing-data handling, and refusal to invent values.
-8. Add the web interface after the agent and calculation core pass local checks.
+## Verification boundaries
+The automated test suite checks deterministic formulas, input validation, the MCP stdio interface and the automatic result-integrity gate. The OpenWorker integration verifier checks persona consent defaults, board transitions, worker-session creation, assignment and event-driven wake routing. Its final model-turn delivery boundary is stubbed; it does not prove that an LLM specialist completed a report or that an independent model verifier reached a sound conclusion.
