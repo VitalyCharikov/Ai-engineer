@@ -8,6 +8,7 @@ from .calculations import (
     calculate_solid_shaft_combined_stress,
     calculate_required_solid_shaft_diameter,
 )
+from .verification import VerificationError, verify_calculation_result
 
 __all__ = [
     "CalculationError",
@@ -16,4 +17,6 @@ __all__ = [
     "calculate_solid_shaft_torsional_stress",
     "calculate_solid_shaft_combined_stress",
     "calculate_required_solid_shaft_diameter",
+    "VerificationError",
+    "verify_calculation_result",
 ]
